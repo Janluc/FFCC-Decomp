@@ -1590,7 +1590,6 @@ inline int CMenuPcs::ChkCmdActive(int itemIndex)
 int CMenuPcs::ChkUnite(int selected, int (*comboOut)[2])
 {
 	int itemKinds[10];
-	int matchCount;
 	int matches[5][2];
 	int candidates[10];
 	int len;
@@ -1600,6 +1599,9 @@ int CMenuPcs::ChkUnite(int selected, int (*comboOut)[2])
 	const CCaravanWork* const caravan = Game.m_scriptFoodBase[0];
 	int slot;
 	int k;
+	int offset;
+	int ingredient;
+	int matchCount;
 
 	if (comboOut != nullptr) {
 		for (i = 0; i < 5; i++) {
@@ -1609,7 +1611,7 @@ int CMenuPcs::ChkUnite(int selected, int (*comboOut)[2])
 	}
 
 	const s16 selectedState = caravan->m_commandListExtra[selected];
-	const s32 selectedFlag = selectedState > 0 ? 1 : 0;
+	const int selectedFlag = selectedState > 0 ? 1 : 0;
 
 	if ((m_cmdState->mode == 1) && (m_cmdState->phase == 2)) {
 		if (selectedState < 0) {
@@ -1708,8 +1710,7 @@ int CMenuPcs::ChkUnite(int selected, int (*comboOut)[2])
 		}
 	} else if (selectedFlag == 0) {
 		len = static_cast<int>(s_Unite[0].count);
-		i = selected - (len - 1);
-		for (j = 0; j < len; j++, i++) {
+		for (j = 0; j < len; j++) {
 			k = ok = 0;
 			for (; k < len; k++) {
 				slot = j + (selected - ((len - 1) - k));
@@ -1722,38 +1723,41 @@ int CMenuPcs::ChkUnite(int selected, int (*comboOut)[2])
 			}
 			if (ok == len) {
 				matches[matchCount][0] = 0;
-				matches[matchCount++][1] = i;
+				matches[matchCount++][1] = j + (selected - (len - 1));
 			}
 		}
 	}
 
-	for (int group = 1; s_Unite[group].command >= 0; group++) {
-		const UniteRecipe* pat = &s_Unite[group];
-		if (((pat->food != 0) && (itemKinds[selected] == 999) && (selected > 2)) ||
-		    ((pat->count == 2) && (selectedFlag != 0))) {
+	for (i = 1; s_Unite[i].command >= 0; i++) {
+		const UniteRecipe* pat = &s_Unite[i];
+		if ((pat->food != 0) && (itemKinds[selected] == 999) && (selected > 2)) {
 			continue;
 		}
 
 		len = pat->count;
-		for (i = 0; i < len; i++) {
-			if ((i == 0) && (selectedFlag != 0)) {
-				i++;
+		if ((len == 2) && (selectedFlag != 0)) {
+			continue;
+		}
+
+		for (offset = 0; offset < len; offset++) {
+			if ((offset == 0) && (selectedFlag != 0)) {
+				offset++;
 			}
 
-			k = ok = 0;
-			for (; k < len; k++) {
-				slot = i + (selected - ((len - 1) - k));
+			ingredient = ok = 0;
+			for (; ingredient < len; ingredient++) {
+				slot = offset + (selected - ((len - 1) - ingredient));
 				if (candidates[slot] != 0) {
 					break;
 				}
-				if (pat->ingredients[k] == itemKinds[slot]) {
+				if (pat->ingredients[ingredient] == itemKinds[slot]) {
 					ok++;
 				}
 			}
 
 			if (ok == len) {
-				matches[matchCount][0] = group;
-				matches[matchCount++][1] = i + (selected - (len - 1));
+				matches[matchCount][0] = i;
+				matches[matchCount++][1] = offset + (selected - (len - 1));
 			}
 		}
 	}
